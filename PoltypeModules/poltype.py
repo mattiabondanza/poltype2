@@ -509,6 +509,11 @@ class PolarizableTyper():
         indicestorestrain:list=field(default_factory=lambda : [])
         hetatmindices:list=field(default_factory=lambda : [])
         userconformation:bool=False
+        fixed_parameter_key:None=None
+        use_fixed_atomtypes:bool=False
+        fixed_atomid:list=field(default_factory=lambda : [])
+        fixed_atomtypes:list=field(default_factory=lambda : [])
+        atomtype_to_class:None=None
         def __post_init__(self): 
             """
             Intent: Post initialization variables (things you want internal variables but not necesarrily user input). Also for reading input poltype.ini file and changing variable defaults.
@@ -1254,6 +1259,12 @@ class PolarizableTyper():
                             self.qmonly=self.SetDefaultBool(line,a,True)
                         elif "sleeptime" in newline:
                             self.sleeptime = float(a)
+                        elif "use_fixed_atomtypes" in newline:
+                            self.use_fixed_atomtypes=self.SetDefaultBool(line,a,True)
+                        elif "fixed_atomid" in newline:
+                            self.fixed_atomid = [int(tok) for tok in a.split(',')]
+                        elif "fixed_parameter_key" in newline:
+                            self.fixed_parameter_key = a
                         else:
                             print('Unrecognized '+line)
                             sys.exit()
@@ -1282,6 +1293,12 @@ class PolarizableTyper():
                   atomi = m.GetAtomWithIdx(i)
                   if atomi.GetAtomicNum() == 53:
                     self.sameleveldmaesp=False
+            
+            if self.use_fixed_atomtypes:
+                if self.indextotypefile is None or self.fixed_parameter_key is None:
+                    print('use_fixed_atomtypes should be used in conjunction with both indextotypefile and fixed_parameter_key!')
+                    sys.exit()
+                self.paramhead = self.fixed_parameter_key
                     
             files=os.listdir()
             foundfinal=False
@@ -4613,6 +4630,102 @@ class PolarizableTyper():
 
             temp.close()
 
+        def SanitizePrmType2Class(self, s:str):
+            if self.atomtype_to_class is None:
+                return s
+            else:
+                try: 
+                    t = int(s)
+                    return f'{self.atomtype_to_class[int(s)]}'
+                except ValueError:
+                    pass
+                except IndexError:
+                    pass
+                
+                tok = s.split()
+                to_write = False
+
+                if s.endswith('\n'):
+                    tok += ['\n']
+                if s.startswith('torsion '):
+                    for i in range(1,5):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('torstors '):
+                    for i in range(1,8):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('bond '):
+                    for i in range(1,3):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('opbend '):
+                    for i in range(1,5):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('angle '):
+                    for i in range(1,4):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('anglep '):
+                    for i in range(1,4):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                
+                elif s.startswith('strbnd '):
+                    for i in range(1,4):
+                        if int(tok[i]) not in self.fixed_atomtypes:
+                            to_write = True
+                        if int(tok[i]) in self.atomtype_to_class:
+                            tok[i] = f"{self.atomtype_to_class[int(tok[i])]}"
+                    if to_write:
+                        return ' '.join(tok)
+                    else:
+                        return ''
+                else:
+                    return s
+
 
         def GenerateParameters(self):
             """
@@ -4767,6 +4880,42 @@ class PolarizableTyper():
             self.localframe2 = [ 0 ] * mol.NumAtoms()
             self.WriteToLog("Atom Type Classification")
             self.idxtosymclass,self.symmetryclass=symm.gen_canonicallabels(self,mol,None,self.usesymtypes,True)
+            
+            if self.use_fixed_atomtypes and self.fixed_atomid == []:
+                self.fixed_atomid = [a for a in self.idxtosymclass if self.idxtosymclass[a] < 400 ]
+            self.fixed_atomtypes = [self.idxtosymclass[a] for a in self.fixed_atomid]
+            
+            # If using external parameters, you cannot assume that atomtype and atomclass are just the same!
+            if self.use_fixed_atomtypes:
+              def read_type_to_class(fname, type2class):
+                with open(fname, 'r') as f:
+                  for l in f:
+                    if l.startswith('atom '):
+                      tok = l.split()
+                      t = int(tok[1])
+                      c = int(tok[2])
+                      if t in type2class and type2class[t] != c:
+                        print("Error: some duplicate mismatching parameters are present!")
+                        print(f"{t}->{c}")
+                        print(f"{t}->{type2class[t]}")
+                        sys.exit(1)
+                      else:
+                        type2class[t] = c
+
+            self.atomtype_to_class = {}
+            # Read from input file
+            read_type_to_class(self.paramhead, self.atomtype_to_class)
+            # For non-fixed atoms, assume atomtype = atomclass
+            for at in self.idxtosymclass:
+                if at not in self.fixed_atomid:
+                    self.atomtype_to_class[self.idxtosymclass[at]] = self.idxtosymclass[at]
+                else:
+                    try:
+                        assert self.idxtosymclass[at] in self.atomtype_to_class
+                    except AssertionError:
+                        print(f"Some of the fixed atomtypes are not defined in the provided forcefield {at} ({self.idxtosymclass[at]})")
+                        sys.exit(1)
+
             # STEP 15
             torgen.FindPartialDoubleBonds(self,m,mol) # need to find something to hardcode transfer for partial double amide/acid, currently will derive torsion parameters if doesnt find "good" match in torsion database
             torgen.get_all_torsions(self,mol)
@@ -4920,6 +5069,7 @@ class PolarizableTyper():
                     if not os.path.isfile(self.key3fname):
                         potnamelist=esp.gen_esp_grid(self,optmol,gridnamelist,espnamelist,fchknamelist,cubenamelist)
                 # STEP 36  
+                print("Step 36")
                 if not os.path.isfile(self.key2fnamefromavg):
                     self.WriteToLog("Average Multipoles Via Symmetry")
                     mpole.AverageMultipoles(self,optmol)
@@ -4930,7 +5080,55 @@ class PolarizableTyper():
                     if self.forcefield.upper() in ['APLUS', 'AMOEBA+', 'AMOEBAPLUS']: 
                       self.WriteToLog("Assign Charge Penetration Parameters using DatabaseParser")
                       ldatabaseparser.assign_chgpen_params(self) 
+                # STEP 36bis
+                print("Step 36bis")
+                # If some fixed parameters are used, we should fix monopoles term to be consistent with the fixed parameters before proceding.
+                if self.use_fixed_atomtypes:
+                    shutil.copy(self.xyzoutfile, 'tmp_fixcharge.xyz')
+                    fixed_atype = [self.idxtosymclass[a] for a in self.fixed_atomid]
+                    with open(self.key2fnamefromavg, 'r') as keyin, open('tmp_fixcharge.key', 'w') as keyout:
+                        print(f'parameters {self.inputkeyfile}', file=keyout)
+                        at_to_optimize = [a for a in self.idxtosymclass if a not in self.fixed_atomid]
+                        for i in range(len(at_to_optimize)):
+                            if i % 10 == 0:
+                                print('\npotential-fit', end='', file=keyout)
+                            print(' {:d}'.format(at_to_optimize[i]), file=keyout, end='')
+                        print('', file=keyout)
+                    
+                        for l in keyin:
+                            #print(l.split())
+                            if l.startswith('fix-monopole'):
+                                print("#fix-monopole", file=keyout)
+                                continue
+                            elif l.startswith('multipole '):
+                                if int(l.split()[1]) in fixed_atype:
+                                    # skip 4 lines
+                                    next(keyin)
+                                    next(keyin)
+                                    next(keyin)
+                                    next(keyin)
+                                    continue
+                            elif l.startswith('polarize'):
+                                atid = int(l.split()[1])
+                                if atid in fixed_atype:
+                                    continue
+                                else:
+                                    tok = l.split()
+                                    tok_new = l.split()
+                                    for t in tok[4:]:
+                                        if int(t) in fixed_atype:
+                                            tok_new.remove(t)
+                                    print(' '.join(tok_new), file=keyout)
+                                continue
+                            elif l.startswith('atom '):
+                                atid = int(l.split()[1])
+                                if atid in fixed_atype:
+                                    continue 
+
+                            print(l, end='', file=keyout)
+
                 # STEP 38
+                print("Step 38")
                 fit=False
                 if self.espfit and not os.path.isfile(self.key3fname) and self.atomnum!=1:
                     xyzfnamelist,keyfnamelist=self.GenerateDuplicateXYZsFromOPTs(self.xyzoutfile,self.key2fnamefromavg,optmolist)   
@@ -4949,11 +5147,13 @@ class PolarizableTyper():
                     shutil.copy(self.key2fnamefromavg, self.key3fname)
                 # Remove header terms from the keyfile
                 # STEP 39
+                print("Step 39")
                 mpole.rm_esp_terms_keyfile(self,self.key3fname)
                 if fit==True:
                     if self.atomnum!=1: 
                         esp.ElectrostaticPotentialComparison(self,combinedxyz,combinedpot)
             # STEP 40
+            print("Step 40")
             if not os.path.exists(self.key4fname):
                 torsiondatabaseparser.appendtofile(self,self.key3fname,self.key4fname, torsionprmstotransferinfo,tortorprmstotransferinfo)
                 # Write Zero parameters for special torsion
@@ -4990,9 +5190,17 @@ class PolarizableTyper():
             # Chengwen Liu
             # June 2024
 
+            print("Step 41")
             tmpkey = self.key4fname
             tmpsdf = self.molstructfname
             tmpxyz = self.xyzoutfile 
+            
+            if self.use_fixed_atomtypes:
+                with open(self.key4fname, 'a') as fout, open(self.fixed_parameter_key, 'r') as fin:
+                    for l in fin:
+                        if l.startswith("atom ") and int(l.split()[1]) in self.fixed_atomtypes:
+                            print(l, end='', file=fout)
+
             # Match for AMOEBA FF
             if self.forcefield.upper() == 'AMOEBA':
               cmd = f'python {self.ldatabaseparserpath} -xyz {tmpxyz} -key {tmpkey} -sdf {tmpsdf} -potent TORSION'
@@ -5051,6 +5259,7 @@ class PolarizableTyper():
             
             # STEP 41-42
             # remove matched torsion indices from torlist
+            print("Step 42")
             atom2type = {}
             xyzlines = open(tmpxyz).readlines()
             for line in xyzlines[1:]:
@@ -5100,6 +5309,7 @@ class PolarizableTyper():
 
             
             # STEP 43
+            print("Step 43")
             missingvdwatomsets=[]
             if self.isfragjob==False and self.dovdwscan==True:
                 for vdwatomindex in missingvdwatomindices:
@@ -5111,6 +5321,7 @@ class PolarizableTyper():
             
 
             # STEP 44
+            print("Step 44")
             if self.isfragjob==False and not os.path.isfile(self.key5fname) and self.dontfrag==False and (self.dovdwscan==True):
                 self.WriteToLog('Create and Run vdW Fragment Poltype Jobs')
 
@@ -5118,6 +5329,7 @@ class PolarizableTyper():
                 rotbndindextoparentindextofragindex,rotbndindextofragment,rotbndindextofragmentfilepath,equivalentrotbndindexarrays,rotbndindextoringtor=frag.GenerateFragments(self,self.mol,self.torlist,WBOmatrix,missingvdwatomsets,nonaroringtorlist) # returns list of bond indexes that need parent molecule to do torsion scan for (fragment generated was same as the parent0
                 equivalentrotbndindexarrays,rotbndindextoringtor,rotbndindextoparentrotbndindexes,rotbndindextosmartsindexarray=frag.SpawnPoltypeJobsForFragments(self,rotbndindextoparentindextofragindex,rotbndindextofragment,rotbndindextofragmentfilepath,equivalentrotbndindexarrays,rotbndindextoringtor)
             # STEP 45
+            print("Step 45")
             if self.dontfrag==False and self.isfragjob==False and not os.path.isfile(self.key5fname) and (self.dovdwscan==True):
                 frag.GrabVdwAndTorsionParametersFromFragments(self,rotbndindextofragmentfilepath,equivalentrotbndindexarrays,rotbndindextoringtor,self.key4fname,self.key5fname,rotbndindextoparentrotbndindexes,rotbndindextosmartsindexarray) # just dump to key_5 since does not exist for parent molecule
             else:         
@@ -5452,10 +5664,14 @@ class PolarizableTyper():
             missingmpole=[]
             for typenum,found in vdwtypetofound.items():
                 if found==False:
+                    if int(typenum) in self.fixed_atomtypes:
+                        continue
                     missingvdw.append(typenum)
 
             for typenum,found in mpoletypetofound.items():
                 if found==False:
+                    if int(typenum) in self.fixed_atomtypes:
+                        continue
                     missingmpole.append(typenum)
 
             if len(missingvdw)!=0:

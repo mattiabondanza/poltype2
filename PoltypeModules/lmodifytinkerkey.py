@@ -545,6 +545,11 @@ def mod_final_key(poltype):
 
   idx = -1 
   keylines = open(key).readlines()
+  if poltype.use_fixed_atomtypes:
+    for l in keylines.copy():
+      if l.startswith('atom ') and int(l.split()[1]) in poltype.fixed_atomtypes:
+        keylines.remove(l)
+  
   for line in keylines:
     if 'polarize ' in line:
       idx = keylines.index(line)

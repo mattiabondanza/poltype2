@@ -521,6 +521,28 @@ def ElectrostaticPotentialFitting(poltype,xyzfnamelist,keyfnamelist,potnamelist)
     Referenced By: 
     Description: 
     """
+    if poltype.use_fixed_atomtypes and not os.path.isfile('tmp_fixcharge.key_2'):
+        optmpolecmd = poltype.potentialexe + ' 6 tmp_fixcharge.xyz -k tmp_fixcharge.key ' + potnamelist[0] + " N 0.5 >& fixcharge.log"
+        poltype.call_subsystem([optmpolecmd],True)
+                        
+        with open('tmp_fixcharge.key_2', 'r') as fin, open(poltype.key2fnamefromavg, 'w') as fout:
+            start_copying_multipoles = False
+            for l in fin:
+                if l.startswith('#fix-monopole'):
+                    print('fix-monopole', file=fout)
+                    continue
+                elif 'Multipoles from Electrostatic Potential Fitting' in l:
+                    start_copying_multipoles = True
+                elif l.startswith('multipole '):
+                    if not start_copying_multipoles:
+                        # skip 4 lines
+                        next(fin)
+                        next(fin)
+                        next(fin)
+                        next(fin)
+                        continue
+                print(l, end='', file=fout)
+
     combinedxyz=CombineFiles(poltype,xyzfnamelist,'combined.xyz')
     combinedpot=CombineFiles(poltype,potnamelist,'combined.pot')
     optmpolecmd = poltype.potentialexe + " 6 " + combinedxyz + " -k " + poltype.key2fnamefromavg + " " + combinedpot + " N "+str(poltype.espgrad)

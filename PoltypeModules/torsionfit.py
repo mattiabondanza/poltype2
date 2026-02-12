@@ -26,8 +26,8 @@ def CheckGeometricRestraintEnergy(poltype,alzfile):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     temp=open(alzfile,'r')
     results=temp.readlines()
@@ -45,8 +45,8 @@ def insert_torprmdict_angle(poltype,angle, angledict):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     anglekey = int(angle)
     if anglekey in angledict:
@@ -57,9 +57,9 @@ def insert_torprmdict_angle(poltype,angle, angledict):
 def tor_func_term (poltype,parms, x, nfold, C, angle, offset):
     """
     Intent: Returns energy vs dihedral angle profile of the torsion
-    Input: 
+    Input:
         parms: torsion parameter estimate
-        x: angle list in radians 
+        x: angle list in radians
         nfold: fold #
         C: number of times this torsion exists
         angle: current dihedral angle
@@ -74,17 +74,17 @@ def tor_func_term (poltype,parms, x, nfold, C, angle, offset):
 
 def fitfunc (poltype,parms, x,torset, torprmdict,keyonlylist=None,nfoldonlylist=None,debug = False):
     """
-    Intent: Gives energy due to torsion around one rotatable bond 
+    Intent: Gives energy due to torsion around one rotatable bond
     (torsion energy vs. dihedral angle) given a set of parameters
     This function is used to make the callable function 'errfunc' used by leastsq
     Input:
         parms: current parameter estimate
-        x: angle list in radians 
+        x: angle list in radians
         torprmdict: contains information about the torsions (like nfolds)
     Output:
         tor_energy: energy due to torsion at various dihedral angles (found using 'parms')
                     (for one rotatable bond)
-    Referenced By: fit_rot_bond_tors 
+    Referenced By: fit_rot_bond_tors
     Description: Loops over torsions about this rotatable bond, then further loops about nfolds,
     making multiple calls to 'tor_func_term', summing its results in 'tor_energy'
     """
@@ -105,7 +105,7 @@ def fitfunc (poltype,parms, x,torset, torprmdict,keyonlylist=None,nfoldonlylist=
                             continue
                     # for each nfold for this torsion (# of parameters)
                     for clsangle, clscnt in torprm['phasedict'].items():
-                        # current dihedral angles and how many torsions are this angle 
+                        # current dihedral angles and how many torsions are this angle
                         # current parameter for this 'fold'
                         prm = torprm['prmdict'][nfold]
                         # not called by 'eval'
@@ -139,8 +139,8 @@ def CheckIfLogFileUsingGaussian(poltype,f):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     use_gaus=False
     temp=open(f,'r')
@@ -149,7 +149,7 @@ def CheckIfLogFileUsingGaussian(poltype,f):
     for line in results:
         if 'Entering Gaussian System' in line:
             use_gaus=True
-            break 
+            break
     return use_gaus
 
 
@@ -182,13 +182,15 @@ def compute_qm_tor_energy(poltype,torset,mol,flatphaselist):
             Soft = 'PySCF'
         else:
             Soft = 'Psi4'
-    
+    else:
+        Soft = 'Gau'
+
     for phaseangles in flatphaselist:
         prefix='%s-%s-sp-' % (poltype.toroptmethod,poltype.torspmethod)
-        postfix='.log' 
+        postfix='.log'
         minstrctfname,angles=torgen.GenerateFilename(poltype,torset,phaseangles,prefix,postfix,mol)
         if not os.path.exists(minstrctfname): # if optimization failed then SP file will not exist
-            
+
             tor_energy=None
             WBOvalues=None
         else:
@@ -205,7 +207,7 @@ def compute_qm_tor_energy(poltype,torset,mol,flatphaselist):
                     a,b,c,d=tor[:]
                     WBOvalue=WBOmatrix[b-1,c-1]
                     WBOvalues.append(WBOvalue)
-                    
+
                 tmpfh = open(minstrctfname, 'r')
                 tor_energy = None
                 if not use_gaus:
@@ -240,7 +242,7 @@ def compute_qm_tor_energy(poltype,torset,mol,flatphaselist):
 
         WBOarray.append(WBOvalues)
         energy_list.append(tor_energy)
-        
+
         angle_list.append(angles)
         phaseangle_list.append(phaseangles)
 
@@ -284,7 +286,7 @@ def compute_mm_tor_energy(poltype,mol,torset,designatexyz,flatphaselist,keyfile 
     Output:
         list(rows[1]): MM energies
         list(rows[0]): Dihedral angles
-        list(rows[2]): Energy just due to torsion 
+        list(rows[2]): Energy just due to torsion
     Referenced By: get_qmmm_rot_bond_energy, ooooooot_bond_parms
     Description:
     1. For each phase offset
@@ -294,10 +296,10 @@ def compute_mm_tor_energy(poltype,mol,torset,designatexyz,flatphaselist,keyfile 
     """
     torse_list = []
     angle_list = []
-    energy_list=[] 
+    energy_list=[]
     for phaseangles in flatphaselist:
         prefix='%s-opt-' % (poltype.molecprefix)
-        postfix='%s.xyz' % (designatexyz) 
+        postfix='%s.xyz' % (designatexyz)
         torxyzfname,angles=torgen.GenerateFilename(poltype,torset,phaseangles,prefix,postfix,mol)
         newtorxyzfname=torxyzfname.replace('.xyz','.xyz_2')
         toralzfname = os.path.splitext(torxyzfname)[0] + '.alz'
@@ -323,8 +325,8 @@ def ReadAnglesFromOutputFile(poltype,torset,newtorxyzfname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     cartxyz=torgen.ConvertTinktoXYZ(poltype,newtorxyzfname,newtorxyzfname.replace('.xyz','_cart.xyz'))
     angles=[]
@@ -335,7 +337,7 @@ def ReadAnglesFromOutputFile(poltype,torset,newtorxyzfname):
         if torang<0:
             torang+=360
         angles.append(torang)
-   
+
     return angles
 
 
@@ -345,12 +347,12 @@ def GrabTinkerEnergy(poltype,toralzfname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     tot_energy = None
     tor_energy = None
-    if os.path.isfile(toralzfname):  
+    if os.path.isfile(toralzfname):
         tmpfh = open(toralzfname, 'r')
         for line in tmpfh:
             m = re.search(r'Potential Energy :\s+(\-*\d+\.\d+)',line)
@@ -372,9 +374,9 @@ def find_del_list(poltype,mme_list,current_ang_list):
     Input:
         mme_list: list of MM energies (vs. angle)
         current_ang_list: list of angles
-    Output: 
+    Output:
         del_ang_list: List of angles to remove since the MM energy was not found for that angle
-    Referenced By: get_qmmm_rot_bond_energy, eval_rot_bond_parms 
+    Referenced By: get_qmmm_rot_bond_energy, eval_rot_bond_parms
     Description: -
     """
     del_ang_list = []
@@ -389,8 +391,8 @@ def sum_xy_list(poltype,x1,y1,x2,y2):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     for xx in x1:
         if xx in x2:
@@ -403,8 +405,8 @@ def find_least_connected_torsion(poltype,torprmdict,toralreadyremovedlist):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     least_connected_tor = None
     highest_clssum = 0
@@ -440,7 +442,7 @@ def prune_mme_error(poltype,indicesremoved,*arr_list):
             del new_arr_list[a_list_idx][del_ang_idx]
     return new_arr_list,temp
 
-    
+
 def prune_qme_error(poltype,indicesremoved,*arr_list):
     """
     Intent: Delete the given ids (del_ang_list) in every list in *arr_list
@@ -462,14 +464,14 @@ def prune_qme_error(poltype,indicesremoved,*arr_list):
             del new_arr_list[a_list_idx][del_ang_idx]
     return new_arr_list,temp
 
-    
+
 def FindRemovedIndices(poltype,ang_list,del_ang_list,indicesremoved=None):
     """
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     if indicesremoved!=None:
         pass
@@ -486,8 +488,8 @@ def FindRemovedIndices(poltype,ang_list,del_ang_list,indicesremoved=None):
 
 def get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,fileprefix):
     """
-    Intent: Form dicts for each torsion in torlist, mapping the torsion class key ('clskey') to 
-    an energy profile (dihedral angle vs. energy). 'cls_mm_engy_dict' maps 'clskey' to pre-fit MM 
+    Intent: Form dicts for each torsion in torlist, mapping the torsion class key ('clskey') to
+    an energy profile (dihedral angle vs. energy). 'cls_mm_engy_dict' maps 'clskey' to pre-fit MM
     calculated energy profiles, 'cls_qm_engy_dict' maps 'clskey' to QM calculated energy profiles
     Input:
         mol: OBMol Structure
@@ -525,11 +527,11 @@ def get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,fileprefix):
            pass
         elif torset not in poltype.nonaroringtorsets and len(torset)==2 and poltype.torfit1Drotonly==False and poltype.torfit2Drotonly==True:
            pass
-        elif poltype.torfit1Drotonly==False and poltype.torfit2Drotonly==False: 
+        elif poltype.torfit1Drotonly==False and poltype.torfit2Drotonly==False:
             pass
         else:
             continue
-        
+
         indicesremoved=[]
         indicesalreadyremoved=[]
         classkeylist=[]
@@ -563,10 +565,10 @@ def get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,fileprefix):
         originalmang_list=mang_list.copy()
         originalqang_list=qang_list.copy()
         originalmme_list=mme_list.copy()
-       
+
         originalqme_list=qme_list.copy()
         originaltor_e_list=tor_e_list.copy()
-        # delete members of the list where the energy was not able to be found 
+        # delete members of the list where the energy was not able to be found
         del_ang_list = find_del_list(poltype,mme_list,mang_list)
 
         classkeylisttoindicesremoved[tup]=FindRemovedIndices(poltype,originalmang_list,del_ang_list,indicesremoved=classkeylisttoindicesremoved[tup])
@@ -592,7 +594,7 @@ def get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,fileprefix):
         cnt = clscount_dict[tup]
         cls_qm_engy_dict_unmodified[tup]=ConvertNoneToZero(poltype,cls_qm_engy_dict_unmodified[tup])
         cls_mm_engy_dict_unmodified[tup]=ConvertNoneToZero(poltype,cls_mm_engy_dict_unmodified[tup])
-        
+
         cls_mm_engy_dict[tup] = [eng/cnt for eng in cls_mm_engy_dict[tup]]
         cls_qm_engy_dict[tup] = [eng/cnt for eng in cls_qm_engy_dict[tup]]
         cls_mm_engy_dict_unmodified[tup] = [eng/cnt for eng in cls_mm_engy_dict_unmodified[tup]]
@@ -637,7 +639,7 @@ def insert_torphasedict (poltype,mol, toraboutbnd, torprmdict, initangle,write_p
     classes=[poltype.idxtosymclass[i] for i in babelindices]
     if classes not in torsionsmissing and classes[::-1] not in torsionsmissing: # then probably H torsions transferred
         return
-    if (keyfilter is None or keyfilter == tpdkey): 
+    if (keyfilter is None or keyfilter == tpdkey):
         # current torsion value (normalized by initangle)
         torabangle = round(mol.GetTorsion(obaa,obab,obac,obad) -initangle) % 360
         if tpdkey in torprmdict:
@@ -660,12 +662,12 @@ def insert_torphasedict (poltype,mol, toraboutbnd, torprmdict, initangle,write_p
         if tpdkey in poltype.classkeytoinitialprmguess.keys():
             prms=poltype.classkeytoinitialprmguess[tpdkey]
             write_prm_dict[tpdkey] = {1:prms[0], 2:prms[1], 3:prms[2]}
-        else: 
+        else:
             write_prm_dict[tpdkey] = {1:0., 2:0., 3:0.}
 
 def insert_torprmdict(poltype,mol, torprmdict,max_amp):
     """
-    Intent: Initialize the prmdicts in torprmdict 
+    Intent: Initialize the prmdicts in torprmdict
     Give each torsion intially 3 folds
     Input:
         mol: OBMol object
@@ -690,7 +692,7 @@ def insert_torprmdict(poltype,mol, torprmdict,max_amp):
         for nfold in poltype.nfoldlist:
             # init array
             test_tor_energy = numpy.zeros(len(tmpx))
-            # for each dihedral angle about this rotatable bond and the number of time it occurs 
+            # for each dihedral angle about this rotatable bond and the number of time it occurs
 
             # normalize
             if torprm['phasedict']:
@@ -699,14 +701,14 @@ def insert_torprmdict(poltype,mol, torprmdict,max_amp):
                 if chkclskey in poltype.classkeytoinitialprmguess.keys():
                     prms=poltype.classkeytoinitialprmguess[chkclskey]
                     initialprms.append(prms[nfold-1])
-                else: 
+                else:
                     initialprms.append(max_amp)
 
         if not torprmdict[chkclskey]['prmdict']:
             torprmdict[chkclskey]['count'] = 0
             torprmdict[chkclskey]['phasedict'] = {}
 
-        
+
     prmidx += 1
     initialprms.append(0)
     return prmidx,initialprms
@@ -717,8 +719,8 @@ def GenerateBoundaries(poltype,max_amp,refine,initialprms,torprmdict):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     lowerbounds=[]
     upperbounds=[]
@@ -756,29 +758,29 @@ def GenerateBoundaries(poltype,max_amp,refine,initialprms,torprmdict):
                 lowerbounds.append(-max_amp)
                 upperbounds.append(max_amp)
 
-               
+
 
     lowerbounds.append(-max_amp) # vertical shift at end
     upperbounds.append(max_amp)
 
     bounds=[lowerbounds,upperbounds]
     return tuple(bounds)
-       
+
 def GenerateNewParmGuessAndBounds(poltype,parm):
     """
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     bounds=[]
     if parm<0:
         newparmguess=-1.5
     elif parm>0:
         newparmguess=1.5
-    
-    adjustment=.001 
+
+    adjustment=.001
     bounds=[newparmguess-adjustment,newparmguess+adjustment]
 
     return newparmguess,bounds
@@ -789,8 +791,8 @@ def ModifyInitialGuessAndBoundries(poltype,parameterinfo,pzero,boundstup):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     boundstup=list(boundstup)
     lowerbounds=boundstup[0]
@@ -802,7 +804,7 @@ def ModifyInitialGuessAndBoundries(poltype,parameterinfo,pzero,boundstup):
         upperbound=bounds[1]
         lowerbounds[index]=lowerbound
         upperbounds[index]=upperbound
-    
+
     boundstup=tuple([lowerbounds,upperbounds])
 
     return pzero,boundstup
@@ -810,7 +812,7 @@ def ModifyInitialGuessAndBoundries(poltype,parameterinfo,pzero,boundstup):
 
 def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,clskeyswithbadfits,indicesremoveddic,cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified,tmpkey1basename,tmpkey2basename):
     """
-    Intent: Uses scipy's optimize.leastsq function to find estimates for the torsion 
+    Intent: Uses scipy's optimize.leastsq function to find estimates for the torsion
     parameters based on energy values found at various angles using qm and mm
     Each rotatable bond is fit for one at a time
     Input:
@@ -820,24 +822,24 @@ def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_di
         cls_angle_dict: given a class key, this provides the angles that the energies
         above are based on
     Output:
-        write_prm_dict: map from class key to parameter information. 
+        write_prm_dict: map from class key to parameter information.
                         Used to write out new key file
         fitfunc_dict: energy profile (using the new parameters) to be plotted
     Referenced By: process_rot_bond_tors
     Description:
     1. Initialize 'fitfunc_dict' and 'write_prm_dict'
-    2. For each tor in torlist (essentially, for each rotatable bond) 
+    2. For each tor in torlist (essentially, for each rotatable bond)
     (the fit is done for each rotatable bond one at a time):
         a. Initialize 'torprmdict'
             i. For each torsion about the current rotatable bond, 'torprmdict' maps the torsion
                class key to a set of dictionaries containing information about that torsion.
-               The three dictionaries containing information are: 
-               *count: # times a torsion with this class key exists 
+               The three dictionaries containing information are:
+               *count: # times a torsion with this class key exists
                (there can be multiple torsions about the rotatable bond that have the same class
                key, for example two H-CC-O 's can exist)
                *prmdict: parameters for this torsion
                          The energy equation for the torsion is a sum of cosines
-                         'nfolds' is the number of cosines in the sum 
+                         'nfolds' is the number of cosines in the sum
                          each 'fold' or cosine has a coefficient
                          prmdict contains information on the number of folds and the parameters
                          for each fold
@@ -846,24 +848,24 @@ def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_di
         b. Get the atoms involved in the main torsion around this rotatable bond
         c. Get the current dihedral angle and the class key
         d. Fill in the phasedict portion of 'torprmdict' by calling method 'insert_torphasedict'
-           on each torsion about the current rotatable bond 
+           on each torsion about the current rotatable bond
         e. Edit 'torprmdict' by calling 'insert_torprmdict'
            'prmidx' now equals: number of parameters to be fit
         f. 'angle_list', 'mm_energy_list', 'qm_energy_list' are all initialized for the current
             classkey
-        g. normalize the qm_energy_list and mm_energy_list by subtracting all values by the min 
+        g. normalize the qm_energy_list and mm_energy_list by subtracting all values by the min
         h. 'tor_energy_list" is created by subtracting mme from qme and is written to a file
         i. 'nfolds' list (of lists) is found. Should at least initially be [[1,2,3],[1,2,3],...]
             nfolds are the number of force constants per torsion in question
-        j. 'max_amp', max - min of tor_energy_list, is found 
+        j. 'max_amp', max - min of tor_energy_list, is found
         k. 'pzero' is initialized
         l. Remove parameters while # of parameters > # of data points
            This can happen if two torsions are very similar so their parameters can be combined
            into one set
-        m. now run optimize.leastsq. Keep rerunning it until the parameters no longer have to be 
+        m. now run optimize.leastsq. Keep rerunning it until the parameters no longer have to be
            'sanitized', meaning that none of the parameter estimates found by leastsq
            are greater than max_amp
-        n. If all of the parameter estimates ended up being deleted, leastsq is rerun, 
+        n. If all of the parameter estimates ended up being deleted, leastsq is rerun,
            this time fitting for only the main torsion
         o. fill in 'torprmdict' with parameter estimates found by leastsq
         p. write out a plot of the fit
@@ -875,7 +877,7 @@ def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_di
     if len(poltype.torlist)==0:
         return write_prm_dict,fitfunc_dict
 
-    # For each rotatable bond 
+    # For each rotatable bond
     for torset in poltype.torlist:
         if torset not in poltype.nonaroringtorsets and len(torset)==2 and poltype.torfit1Drotonly==True:
            continue
@@ -933,7 +935,7 @@ def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_di
         qm_energy_list_unmodified = [en - min(qm_energy_list_unmodified) for en in qm_energy_list_unmodified]
         mm_energy_list_unmodified = [en - min(mm_energy_list_unmodified) for en in mm_energy_list_unmodified]
         tor_energy_list_unmodified = [qme - mme for qme,mme in zip(qm_energy_list_unmodified,mm_energy_list_unmodified)]
-       
+
         max_amp = max(tor_energy_list) - min(tor_energy_list)
         amplist=[20,max_amp]
         max_amp=min(amplist)
@@ -952,28 +954,28 @@ def fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_di
                 break
             parm_sanitized = True
             keylist = list(torprmdict.keys())
-            
+
             # creating a new function, errfunc
             # p: parameters
             # x: angle list
-            # torprmdict: torsion information 
+            # torprmdict: torsion information
             # y: tor_energy_list
-            
+
             ### add parameter restraint in fitfunc
             ### here we use L1+L2 regularization approach
 
-            if useweights==True: 
+            if useweights==True:
                 errfunc = lambda p, x, z, torprmdict, y: numpy.array(list((fitfunc(poltype,p, x,z, torprmdict) - y)*weightlist) + list(numpy.sqrt(numpy.absolute(numpy.array(p))) * L1_restraint_factor) + list(numpy.array(p) * L2_restraint_factor))
 
             else:
                 errfunc = lambda p, x, z, torprmdict, y: numpy.array(list(fitfunc(poltype,p, x,z, torprmdict) - y) + list(numpy.sqrt(numpy.absolute(numpy.array(p))) * L1_restraint_factor) + list(numpy.array(p) * L2_restraint_factor))
-            
+
 
             array=optimize.least_squares(errfunc, pzero,jac='2-point', bounds=boundstup,verbose=0,args=(torgen.rads(poltype,numpy.array(angle_list)),torset,torprmdict, tor_energy_list))
             p1=array['x']
             pzero,boundstup,parm_sanitized=CheckFitParameters(poltype,pzero,boundstup,parm_sanitized,refine,keylist,torprmdict,p1,angle_list,torset,max_amp)
             count+=1
- 
+
 
         torprmdict,write_prm_dict,classkeytofoldtophase=FillInDictionariesParameterEstimates(poltype,torprmdict,p1,write_prm_dict)
         # write out new keyfile, do this after each torsion fitting now for coupled torsion fitting
@@ -989,8 +991,8 @@ def CheckFitParameters(poltype,pzero,boundstup,parm_sanitized,refine,keylist,tor
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     foldtoparmslist={}
     parameterinfo=[]
@@ -1010,25 +1012,25 @@ def CheckFitParameters(poltype,pzero,boundstup,parm_sanitized,refine,keylist,tor
                 if abs(parm) > max_amp:
                     parm_sanitized = False
                     indicesmodified.append(index)
-                    newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm) 
+                    newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm)
                     parameterinfo.append([newparmguess,bounds,index])
                     break
         for fold,parmslist in foldtoparmslist.items():
             combs=list(combinations(parmslist,2))
             for comb in combs:
                 keylist=[parmtokey[i] for i in comb]
-                energyarray=fitfunc(poltype,p1,torgen.rads(poltype,numpy.array(angle_list)),torset,torprmdict,keyonlylist=keylist,nfoldonlylist=[fold])  
+                energyarray=fitfunc(poltype,p1,torgen.rads(poltype,numpy.array(angle_list)),torset,torprmdict,keyonlylist=keylist,nfoldonlylist=[fold])
                 minenergy=min(energyarray)
                 energyarray=[i-minenergy for i in energyarray]
                 energy=max(energyarray)
                 maxV=max(comb)
                 ratio=numpy.abs(energy/maxV)
-                if ratio<.1 and numpy.abs(maxV)>=1.5: 
-                    parm_sanitized = False 
-                    parm=comb[0] # just fix one 
+                if ratio<.1 and numpy.abs(maxV)>=1.5:
+                    parm_sanitized = False
+                    parm=comb[0] # just fix one
                     index=parmtoindex[parm]
                     indicesmodified.append(index)
-                    newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm) 
+                    newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm)
                     parameterinfo.append([newparmguess,bounds,index])
 
                 if fold==1 or fold==3:
@@ -1037,14 +1039,14 @@ def CheckFitParameters(poltype,pzero,boundstup,parm_sanitized,refine,keylist,tor
                         if numpy.abs(prm)<15:
                             allbig=False
                     if allbig==True:
-                        parm=comb[0] # just fix one 
+                        parm=comb[0] # just fix one
                         index=parmtoindex[parm]
                         if index not in indicesmodified:
                             parm_sanitized = False
                             indicesmodified.append(index)
-                            newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm) 
+                            newparmguess,bounds=GenerateNewParmGuessAndBounds(poltype,parm)
                             parameterinfo.append([newparmguess,bounds,index])
-    
+
 
         pzero,boundstup=ModifyInitialGuessAndBoundries(poltype,parameterinfo,pzero,boundstup)
     return pzero,boundstup,parm_sanitized
@@ -1056,8 +1058,8 @@ def GeneratePlots(poltype,cls_angle_dict,torset,useweights,classkeylist,fitfunc_
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     dim=len(cls_angle_dict[tup][0])
     figfname = '%s-fit-' % (poltype.molecprefix)
@@ -1133,8 +1135,8 @@ def FillInDictionariesParameterEstimates(poltype,torprmdict,p1,write_prm_dict):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     classkeytofoldtophase={}
     for chkclskey in torprmdict:
@@ -1142,8 +1144,8 @@ def FillInDictionariesParameterEstimates(poltype,torprmdict,p1,write_prm_dict):
         if 'firstphaseprmindex' in torprmdict[chkclskey].keys():
             prmindex=torprmdict[chkclskey]['firstphaseprmindex']
             prm=p1[prmindex]
-            phaselist=classkeytofoldtophase[chkclskey] 
-            phaselist[0]=prm   
+            phaselist=classkeytofoldtophase[chkclskey]
+            phaselist[0]=prm
             classkeytofoldtophase[chkclskey]=phaselist
             torprmdict[chkclskey]['firstphaseprmindex']=prm
 
@@ -1156,7 +1158,7 @@ def FillInDictionariesParameterEstimates(poltype,torprmdict,p1,write_prm_dict):
             if chkclskey in poltype.classkeytoinitialprmguess.keys():
                 prms=poltype.classkeytoinitialprmguess[chkclskey]
                 write_prm_dict[chclskey] = {1:prms[0], 2:prms[1], 3:prms[2]}
-            else: 
+            else:
                 write_prm_dict[chkclskey] = {1:0., 2:0., 3:0.}
 
         # Check if no arguments were fitted.
@@ -1174,8 +1176,8 @@ def PlotHeatmap(poltype,plottortorclskey,idealanglematrix,actualanglematrix,matr
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     fig, ax = plt.subplots()
     im = ax.imshow(matrix)
@@ -1197,13 +1199,13 @@ def PlotHeatmap(poltype,plottortorclskey,idealanglematrix,actualanglematrix,matr
     # ... and label them with the respective list entries
     ax.set_xticklabels(xangles)
     ax.set_yticklabels(yangles)
-    ax.set_ylim(len(matrix),-0.5, -0.5) 
+    ax.set_ylim(len(matrix),-0.5, -0.5)
     # Loop over data dimensions and create text annotations.
     for i in range(len(yangles)):
         for j in range(len(xangles)):
             energyvalue=str(round(matrix[i,j]))
             text = ax.text(j, i, energyvalue,ha="center", va="center", color="w")
-    
+
     ax.set_title(title)
     if textstring!=None and numprms!=None and datapts!=None and minRMSD!=None:
         ax.text(0.05, 1.1, 'Torsions Being Fit =%s'%(textstring), transform=ax.transAxes, fontsize=10,verticalalignment='top')
@@ -1215,7 +1217,7 @@ def PlotHeatmap(poltype,plottortorclskey,idealanglematrix,actualanglematrix,matr
 
 
     fig.tight_layout()
-    plt.show() 
+    plt.show()
     fig.savefig(figfname)
 
 
@@ -1226,8 +1228,8 @@ def FillInEnergyTensors(poltype,phaseanglearray,actualanglearray,tor_energy_list
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
 
     phasetensor=poltype.tensorphases[torset]
@@ -1270,8 +1272,8 @@ def write_key_file(poltype,write_prm_dict,tmpkey1basename,tmpkey2basename,classk
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     tmpfh1 = open(tmpkey1basename, "r")
     tmpfh2 = open(tmpkey2basename, "w")
@@ -1284,7 +1286,7 @@ def write_key_file(poltype,write_prm_dict,tmpkey1basename,tmpkey2basename,classk
             linarr = line.split()
             cl = linarr[1:5]
             revcl=cl[::-1]
-            revclskey= ' '.join(revcl) 
+            revclskey= ' '.join(revcl)
             clskey = ' '.join(cl) # Order is fine (read from *.prm file)
             torline = line
             torvals = [float(ele) for ele in linarr[5:24:3]]
@@ -1317,8 +1319,8 @@ def ConvertNoneToZero(poltype,listinput):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     indices=[]
     for i in range(len(listinput)):
@@ -1328,7 +1330,7 @@ def ConvertNoneToZero(poltype,listinput):
     for i in range(len(listinput)):
         if i in indices:
             listinput[i]=0
-        
+
     return listinput
 
 def AssignZeros(poltype,array):
@@ -1336,8 +1338,8 @@ def AssignZeros(poltype,array):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     newarray=[]
     allindices=[]
@@ -1360,8 +1362,8 @@ def ExtractFinalValues(poltype,thelist,indices):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     newlist=[]
     for i in range(len(thelist)):
@@ -1378,8 +1380,8 @@ def PlotTorOptMethodListEnergies(poltype,mol):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
 
     for torset in poltype.torlist:
@@ -1463,7 +1465,7 @@ def PlotTorOptMethodListEnergies(poltype,mol):
                 pass
         array=numpy.array(array)
         tarray=numpy.transpose(array)
-        df = pd.DataFrame(tarray, columns = tarray[0]) 
+        df = pd.DataFrame(tarray, columns = tarray[0])
         df.to_csv(txtfile)
         plt.legend(handles=hand,loc='best')
         ax.set_xlabel('Dihedral Angle (degrees)')
@@ -1476,10 +1478,10 @@ def PlotTorOptMethodListEnergies(poltype,mol):
 
 def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename,count,clskeyswithbadfits,torsettobypassrmsd,classkeylisttoindicesalreadydicremoved,classkeylisttoindicesremoved,write_prm_dict):
     """
-    Intent: 
+    Intent:
     For each torsion whose parameters were fit for:
         Using the new parameters, find the new MM Energy vs. Dihedral Angle Profile
-        Output the MM Energy (Pre-fit), MM Energy (Post-fit), and QM Energy profiles as 
+        Output the MM Energy (Pre-fit), MM Energy (Post-fit), and QM Energy profiles as
         plots in the file: *energy*.png
     Ideally the profiles of MM Energy (Post-fit) will be much closer to the QM Energy profiles
     than the MM Energy (Pre-fit) profiles were. Look at the *png post running poltype to confirm.
@@ -1567,7 +1569,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
         del_ang_list = find_del_list(poltype,originalmm2_energy_list,originalmm2ang_list)
         classkeylisttoindicesremoved[tup]=FindRemovedIndices(poltype,originalmm2ang_list,del_ang_list,indicesremoved=classkeylisttoindicesremoved[tup])
         array=prune_qme_error(poltype,classkeylisttoindicesremoved[tup],originalmang_list,originalmm_energy_list,originalmm2ang_list,originalmm2_energy_list,originalqm_energy_list,originalqang_list,originaltor_e_list,originaltor_e_list2,originalWBOarray,originalprepostmm_energy_list,originalprepostmang_list)
-         
+
         (mang_list,mm_energy_list,m2ang_list,mm2_energy_list,qm_energy_list,qang_list,tor_e_list,tor_e_list2,WBOarray,prepostmm_energy_list,prepostmang_list)=array[:-1][0]
 
         x=array[-1]
@@ -1587,7 +1589,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
 
         classkeylisttoindicesremoved[tup].sort(reverse=True)
         for del_ang_idx in classkeylisttoindicesremoved[tup]:
-            if del_ang_idx not in classkeylisttoindicesalreadydicremoved[tup]: 
+            if del_ang_idx not in classkeylisttoindicesalreadydicremoved[tup]:
                 transformedidx=TransformDeleteIdx(del_ang_idx,classkeylisttoindicesalreadydicremoved[tup])
                 fitfunc_dict[clskey]=numpy.delete(fitfunc_dict[clskey],transformedidx)
         array=numpy.array(originalmm_energy_list)
@@ -1615,7 +1617,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
         originalprepostmm_energy_list= [en - min(originalprepostmm_energy_list) for en in originalprepostmm_energy_list]
 
         originalff_list = [aa+bb for (aa,bb) in zip(originalmm_energy_list,originalfitfuncarray)]
-        # find the difference between the two energy due to torsion profiles 
+        # find the difference between the two energy due to torsion profiles
         tordif_list = [e2-e1 for (e1,e2) in zip(tor_e_list,tor_e_list2)]
         # normalize
         tordif_list = [en - min(tordif_list) for en in tordif_list]
@@ -1624,11 +1626,11 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
         tordifmm_list = [en - min(tordifmm_list) for en in tordifmm_list]
         # TBC
         weights=numpy.exp(-numpy.array(qm_energy_list)/poltype.boltzmantemp)
-        weights = [float(i)/sum(weights) for i in weights] 
+        weights = [float(i)/sum(weights) for i in weights]
         ff_list = [aa+bb for (aa,bb) in zip(mm_energy_list,fitfunc_dict[clskey])]
         shifted_mm2_energy_list=numpy.add(1,mm2_energy_list)
         shifted_qm_energy_list=numpy.add(1,qm_energy_list)
-        
+
         final_tor_energy_list=numpy.subtract(mm2_energy_list,qm_energy_list)
         final_relative_tor_energy_list=numpy.subtract(shifted_mm2_energy_list,shifted_qm_energy_list)
         if clskey in clskeyswithbadfits:
@@ -1662,7 +1664,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
         figfname+=wstring+'.png'
         dim=len(mang_list[0])
         datapts=len(mm_energy_list)
-        numprms=None 
+        numprms=None
         clskeysplit=clskey.split()
         middle=[clskeysplit[1],clskeysplit[2]]
         for testkey in write_prm_dict.keys():
@@ -1672,7 +1674,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
                 thestring='Torsion '+str(testkey)+' RMSD(MM2,QM) '+str(minRMSD)+' '+'RelativeRMSD(MM2,QM) '+str(minRMSDRel)+' '+ostring+'\n'
                 poltype.WriteToLog(thestring)
                 classkeytofitresults[testkey]=thestring
-        if dim==1: 
+        if dim==1:
             numpy.savetxt('qmarray_'+str(b)+'-'+str(c)+'.txt',qm_energy_list)
             fig = plt.figure(figsize=(10,10))
             ax = fig.add_subplot(111)
@@ -1738,7 +1740,7 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
 
 
         txtfname = figfname.replace('.png','.txt')
- 
+
         out=[]
         out.append(mang_list)
         out.append(mm_energy_list)
@@ -1750,33 +1752,33 @@ def eval_rot_bond_parms(poltype,mol,fitfunc_dict,tmpkey1basename,tmpkey2basename
             poltype.WriteToLog('Absolute or Relative RMSPD of QM and MM torsion profiles is high, RMSPD = '+ str(minRMSD)+' Tolerance is '+str(poltype.maxtorRMSPD)+' kcal/mol '+'RMSPDRel ='+str(minRMSDRel)+' tolerance is '+str(poltype.maxtorRMSPDRel))
             if poltype.suppresstorfiterr==False and count>0 and bypassrmsd==False and poltype.tordebugmode==False and clskey in clskeyswithbadfits:
                 raise ValueError('RMSPD of QM and MM torsion profile is high, tried fitting to minima and failed, RMSPD = '+str(minRMSD)+','+str(minRMSDRel))
-            
-            
+
+
             clskeyswithbadfits.append(clskey)
     return clskeyswithbadfits,classkeytofitresults
-                 
+
 
 def TransformDeleteIdx(del_ang_idx,indicesalreadyremoved):
     """
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     indicesleftofindex=0
     for index in indicesalreadyremoved:
         if index<del_ang_idx:
             indicesleftofindex+=1
-    transformedidx=del_ang_idx-indicesleftofindex 
+    transformedidx=del_ang_idx-indicesleftofindex
 
     return transformedidx
 def gen_toromit_list(poltype):
     """
-    Intent: if 'omittorsion2' is True, read in the *.toromit file to see which torsions 
+    Intent: if 'omittorsion2' is True, read in the *.toromit file to see which torsions
     should not be scanned for
     Input: *.toromit is read in
-    Output: 
+    Output:
         toromit_list: list of torsions that scanning should be omitted for
     Referenced By: main
     Description: Read in file, append information to toromit_list
@@ -1790,7 +1792,7 @@ def sorttorsion(poltype,keylist):
     """
     Intent: Sort the torsion key by sorting the two outer terms and then two inner terms
     (e.g. 4-2-1-3 -> 3-1-2-4)
-    Input: 
+    Input:
         keylist: torsion key to be sorted
     Output:
         keylist is updated
@@ -1800,7 +1802,7 @@ def sorttorsion(poltype,keylist):
     if(keylist[1] > keylist[2] or (keylist[1] == keylist[2] and keylist[0] > keylist[3])):
         temp1 = keylist[1]
         keylist[1] = keylist[2]
-        keylist[2] = temp1 
+        keylist[2] = temp1
         temp2 = keylist[3]
         keylist[3] = keylist[0]
         keylist[0] = temp2
@@ -1809,18 +1811,18 @@ def sorttorsion(poltype,keylist):
 # Fit torsion parameters for rotatable bonds
 def process_rot_bond_tors(poltype,mol):
     """
-    Intent: Fit torsion parameters for torsions about rotatable bonds 
+    Intent: Fit torsion parameters for torsions about rotatable bonds
     Input:
         mol: OBMol structure
     Output:
         *.key_5 is written out, with updated torsion parameters
     Referenced By: main
     Description:
-    1. Get the QM Energy vs. Dihedral Angle and (Initial/Pre-Fit) MM Energy vs. Dihedral Angle 
-       profiles for each rotatable bond. 
+    1. Get the QM Energy vs. Dihedral Angle and (Initial/Pre-Fit) MM Energy vs. Dihedral Angle
+       profiles for each rotatable bond.
        Store these profiles in 'cls_qm_engy_dict' and 'cls_mm_engy_dict'.
     2. Use these profiles to fit for the torsion parameters by calling 'fit_rot_bond_tors'
-    3. Evaluate the new parameters output by the fitting fuction and output informational plots 
+    3. Evaluate the new parameters output by the fitting fuction and output informational plots
        by calling 'eval_rot_bond_parms'
     4. Write out the new keyfile (*.key_5) with these new torsion parameters
     """
@@ -1843,7 +1845,7 @@ def process_rot_bond_tors(poltype,mol):
     # For each rotatable bond, get torsion energy profile from QM
     # and MM (with no rotatable bond torsion parameters)
     # Get QM and MM (pre-fit) energy profiles for torsion parameters
-    if poltype.tortor==True: 
+    if poltype.tortor==True:
         DecomposeTorsionTorsion(poltype,mol)
     cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,indicesremoveddic, cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified,classkeylisttoindicesalreadydicremoved= get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,'_preQMOPTprefit')
     # if the fit has not been done already
@@ -1855,9 +1857,9 @@ def process_rot_bond_tors(poltype,mol):
             if count==3:
                 break # dont redo fitting forever
             write_prm_dict,fitfunc_dict,torsettobypassrmsd,classkeytofoldtophase = fit_rot_bond_tors(poltype,mol,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,clskeyswithbadfits,indicesremoveddic,cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified,tmpkey1basename,tmpkey2basename)
-            
 
-            RemoveFiles(poltype,'post',2)  
+
+            RemoveFiles(poltype,'post',2)
             if len(poltype.torlist)!=0:
                 PostfitMinAlz(poltype,tmpkey2basename,'')
             # evaluate the new parameters
@@ -1868,7 +1870,7 @@ def process_rot_bond_tors(poltype,mol):
         WriteOutFitResults(poltype,tmpkey2basename,classkeytofitresults) # add torsion fitting comments to key file
         if poltype.torfit1Drotonly==True and poltype.tortor==True:
             poltype.torfit1Drotonly=False
-            poltype.torfit2Drotonly=True 
+            poltype.torfit2Drotonly=True
             cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,indicesremoveddic,cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified,classkeylisttoindicesalreadydicremoved= get_qmmm_rot_bond_energy(poltype,mol,tmpkey1basename,'_postQMOPTpostfit')
             PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,mol,tmpkey2basename,indicesremoveddic,cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified)
 
@@ -1883,8 +1885,8 @@ def WriteOutFitResults(poltype,tmpkey2basename,classkeytofitresults):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     temp=open(tmpkey2basename,'r')
     results=temp.readlines()
@@ -1894,14 +1896,14 @@ def WriteOutFitResults(poltype,tmpkey2basename,classkeytofitresults):
     for line in results:
         linesplit=line.split()
         if line.strip().startswith('torsion') and '#' not in line and 'unit' not in line:
-            fwd='%d %d %d %d' % (int(linesplit[1]), int(linesplit[2]), int(linesplit[3]), int(linesplit[4]))       
-            fwdsplit=fwd.split() 
+            fwd='%d %d %d %d' % (int(linesplit[1]), int(linesplit[2]), int(linesplit[3]), int(linesplit[4]))
+            fwdsplit=fwd.split()
             revsplit=fwdsplit[::-1]
             rev='%d %d %d %d' % (int(revsplit[0]), int(revsplit[1]), int(revsplit[2]), int(revsplit[3]))
             for classkey,fitresults in classkeytofitresults.items():
                 if classkey==fwd or classkey==rev:
                     newresults='# '+fitresults
-                    temp.write(newresults)     
+                    temp.write(newresults)
 
         temp.write(line)
     temp.close()
@@ -1914,12 +1916,12 @@ def RemoveFiles(poltype,string,occurance):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     files=os.listdir()
     for f in files:
-        count = f.count(string)  
+        count = f.count(string)
         if count==occurance:
             os.remove(f)
 
@@ -1929,13 +1931,13 @@ def PostfitMinAlz(poltype,keybasename,keybasepath):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     for outputlog in poltype.optoutputtotorsioninfo.keys():
         term,error=poltype.CheckNormalTermination(outputlog)
         [torset,optmol,variabletorlist,phaseangles,bondtopology,optoutputlog,initialxyz]=poltype.optoutputtotorsioninfo[outputlog]
-        if term==True:   
+        if term==True:
             if not poltype.use_gaus:
                 cartxyzname=optoutputlog.replace('.log','.xyz')
                 cartxyz,torxyzfname=torgen.tinker_minimize_analyze_QM_Struct(poltype,torset,optmol,variabletorlist,phaseangles,cartxyzname,poltype.torsionrestraint,'_postQMOPTpostfit',keybasename,keybasepath,bondtopology)
@@ -1951,8 +1953,8 @@ def DecomposeTorsionTorsion(poltype,optmol):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     torstoadd=[]
     for torset in poltype.torlist:
@@ -1962,7 +1964,7 @@ def DecomposeTorsionTorsion(poltype,optmol):
                 torstoadd.append(tuple([tor]))
                 poltype.torsettofilenametorset[tuple([tor])]=torset
                 poltype.torsettotortorindex[tuple([tor])]=toridx
-                              
+
     for torset in torstoadd:
         poltype.torlist.append(torset)
     poltype.torfit1Drotonly=True
@@ -1973,8 +1975,8 @@ def FlipAngleValues(poltype,array):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     newarray=[]
     for i in range(len(array)):
@@ -1992,7 +1994,7 @@ def FlipAngleValues(poltype,array):
 
 
 
-    return numpy.array(newarray) 
+    return numpy.array(newarray)
 
 
 def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle_dict,mol,tmpkey2basename,indicesremoved,cls_angle_dict_unmodified,cls_mm_engy_dict_unmodified,cls_qm_engy_dict_unmodified):
@@ -2000,8 +2002,8 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     temp=open(tmpkey2basename,'a')
     for torset in poltype.torlist:
@@ -2010,7 +2012,7 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
         else:
             continue
         classkeylist=[]
-        torsions=[] 
+        torsions=[]
         for i in range(len(torset)):
             tor=torset[i]
             # get the atoms in the main torsion about this rotatable bond
@@ -2035,7 +2037,7 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
         tor_energy_list_unmodified = numpy.array([qme - mme for qme,mme in zip(qm_energy_list_unmodified,mm_energy_list_unmodified)])
 
         flatphaselist=poltype.torsettophaselist[tuple(torset)]
-        
+
         tormat,qmmat,mmmat,idealanglematrix,actualanglematrix=FillInEnergyTensors(poltype,flatphaselist,cls_angle_dict[tup],tor_energy_list,qm_energy_list,mm_energy_list,torset,indicesremoved,cls_angle_dict_unmodified[tup],tor_energy_list_unmodified,qm_energy_list_unmodified,mm_energy_list_unmodified)
         firsttor=torsions[0]
         secondtor=torsions[1]
@@ -2050,12 +2052,12 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
 
         b = numpy.zeros((N+1,M,2))
         b[:-1,:,:] = idealanglematrix
-        b[-1,:,:]=firstidealanglerow    
+        b[-1,:,:]=firstidealanglerow
         idealanglematrix=numpy.copy(b)
 
         b = numpy.zeros((N+1,M,2))
         b[:-1,:,:] = actualanglematrix
-        b[-1,:,:]=firstactualanglerow    
+        b[-1,:,:]=firstactualanglerow
         actualanglematrix=numpy.copy(b)
 
 
@@ -2084,12 +2086,12 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
 
         b = numpy.zeros((N+1,M+1,2))
         b[:,:-1,:] = idealanglematrix
-        b[:,-1,:]=firstidealanglecol        
+        b[:,-1,:]=firstidealanglecol
         idealanglematrix=numpy.copy(b)
 
         b = numpy.zeros((N+1,M+1,2))
         b[:,:-1,:] = actualanglematrix
-        b[:,-1,:]=firstactualanglecol        
+        b[:,-1,:]=firstactualanglecol
         actualanglematrix=numpy.copy(b)
 
 
@@ -2141,7 +2143,7 @@ def PrepareTorTorSplineInput(poltype,cls_mm_engy_dict,cls_qm_engy_dict,cls_angle
         tortorline='tortors '+tortorclskey+' '+str(rowpts)+' '+str(colpts) +'\n'
         temp.write(tortorline)
         for i in range(len(tormat)):
-            erow=tormat[i] 
+            erow=tormat[i]
             anglerow=idealanglematrix[i]
             for j in range(len(erow)):
                 ecol=erow[j]
@@ -2156,8 +2158,8 @@ def GenerateTorTorClasskey(poltype,firsttor,secondtor,idxtosymclass,mol):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     rdkitfirsttor=[i-1 for i in firsttor]
     rdkitsecondtor=[i-1 for i in secondtor]
@@ -2181,8 +2183,8 @@ def ParseXTBEnergyLog(poltype,outputname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     energy=None # error handling if xtb fails
     temp=open(outputname,'r')
@@ -2200,8 +2202,8 @@ def ParseANIEnergyLog(poltype,outputname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     temp=open(outputname,'r')
     results=temp.readlines()
@@ -2217,8 +2219,8 @@ def ParseFENNIXEnergyLog(poltype,outputname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
     for line in open(outputname).readlines():
       if 'Total Energy: ' in line:
@@ -2230,8 +2232,8 @@ def ParsePYSCFEnergyLog(poltype,outputname):
     Intent:
     Input:
     Output:
-    Referenced By: 
-    Description: 
+    Referenced By:
+    Description:
     """
 
     for line in open(outputname).readlines():

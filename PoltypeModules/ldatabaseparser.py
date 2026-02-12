@@ -296,6 +296,12 @@ def assign_bonded_params(poltype):
     tmpkey = 'tmpbonded.key'
     sdffile = poltype.molstructfname
     shutil.copy(poltype.key4fname, tmpkey)
+    if poltype.use_fixed_atomtypes:
+      with open(f'{tmpkey}', 'a') as f:
+        for t in poltype.fixed_atomtypes:
+
+          print(f'atom {t} {t}', file=f)
+
     catcmd = f"cat valence_init.dat >> {tmpkey}"
     poltype.call_subsystem([catcmd], True)
     cmd = f'python {poltype.ldatabaseparserpath} -xyz {tmpxyz} -key {tmpkey} -sdf {poltype.molstructfname} -potent BONDED'
@@ -341,12 +347,16 @@ def assign_bonded_params(poltype):
             comb = '-'.join(ss[1:4])
             if comb in strbndparams.keys():
               line = strbndparams[comb] + '\n'
+        # Remove the fake atomtype/atomclass corrispondences added above.
+        if poltype.use_fixed_atomtypes:
+          if line.startswith('atom') and len(line.split()) == 3:
+            continue
         # opbend x y 0 0
         if 'opbend ' not in line:
-          f.write(line)
+          f.write(poltype.SanitizePrmType2Class(line))
       # opbend x y z w
       for opbprm in opbendparams.values():
-        f.write(opbprm + '\n')
+        f.write(poltype.SanitizePrmType2Class(opbprm + '\n'))
     shutil.copy(tmpkey_2,poltype.key4fname)
     return 
 
@@ -355,6 +365,12 @@ def assign_nonbonded_params(poltype):
     tmpkey = 'tmpnonbonded.key'
     sdffile = poltype.molstructfname
     shutil.copy(poltype.key4fname, tmpkey)
+    
+    if poltype.use_fixed_atomtypes:
+      with open(f'{tmpkey}', 'a') as f:
+        for t in poltype.fixed_atomtypes:
+          print(f'atom {t} {t}', file=f)
+    
     if poltype.forcefield.upper() in ["AMOEBAPLUS", "APLUS", "AMOEBA+"]:
       cmd = f'python {poltype.ldatabaseparserpath} -xyz {tmpxyz} -key {tmpkey} -sdf {poltype.molstructfname} -potent NONBONDED CF -cf4amoebaplus True'
     else:
@@ -375,6 +391,8 @@ def assign_nonbonded_params(poltype):
     tmpkey_2 = f'{tmpkey}_2'
     with open(tmpkey_2, 'w') as f:
       for line in lines:
+        if line.startswith('atom ') and len(line.split()) == 3:
+          continue
         ss = line.split()
         if len(ss) > 3:
           if (ss[0].lower() == 'vdw') and (ss[1] in vdwparams.keys()):
@@ -394,6 +412,8 @@ def assign_nonbonded_params(poltype):
         for line in cflux_lines: 
           f.write(line)
         for line in nonbonded_lines:
+          if line.startswith('atom ') and len(line.split()) == 3:
+            continue
           # since chgpen parameters have been assigned to key_2
           if "chgpen " not in line:
             f.write(line)
@@ -404,12 +424,20 @@ def assign_nonbonded_params(poltype):
       vdw_lines = open(tmpkey_vdw).readlines()
       with open(tmpkey_2, 'a') as f:
         for line in vdw_lines: 
+          if line.startswith('atom ') and len(line.split()) == 3:
+            continue
+          if line.startswith('vdw ') and int(line.split()[1]) in poltype.fixed_atomtypes:
+            continue
           f.write(line)
       
       tmpkey_gk = f'{tmpkey}_gk'
       gk_lines = open(tmpkey_gk).readlines()
       with open(tmpkey_2, 'a') as f:
         for line in gk_lines: 
+          if line.startswith('atom ') and len(line.split()) == 3:
+            continue
+          if line.startswith('solute ') and int(line.split()[1]) in poltype.fixed_atomtypes:
+            continue
           f.write(line)
     
     # replace key4 with the file we wanted
