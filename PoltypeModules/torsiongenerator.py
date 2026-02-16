@@ -385,6 +385,8 @@ def GenerateTorsionOptInputFile(poltype,torxyzfname,torset,phaseangles,optmol,va
             Soft = 'PySCF'
         else:
             Soft = 'Psi4'
+    else:
+        Soft = 'Gau'
 
     # Case: AMOEBA
     if poltype.toroptmethod=='AMOEBA':
