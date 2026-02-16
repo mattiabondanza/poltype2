@@ -218,6 +218,8 @@ def ExecuteSPJobs(poltype,optoutputlogs,phaselist,optmol,torset,variabletorlist,
             Soft = 'PySCF'
         else:
             Soft = 'Psi4'
+    else:
+        Soft = 'Gau'
 
 
     for i in range(len(optoutputlogs)):
