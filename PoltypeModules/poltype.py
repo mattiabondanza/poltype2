@@ -4887,34 +4887,34 @@ class PolarizableTyper():
             
             # If using external parameters, you cannot assume that atomtype and atomclass are just the same!
             if self.use_fixed_atomtypes:
-              def read_type_to_class(fname, type2class):
-                with open(fname, 'r') as f:
-                  for l in f:
-                    if l.startswith('atom '):
-                      tok = l.split()
-                      t = int(tok[1])
-                      c = int(tok[2])
-                      if t in type2class and type2class[t] != c:
-                        print("Error: some duplicate mismatching parameters are present!")
-                        print(f"{t}->{c}")
-                        print(f"{t}->{type2class[t]}")
-                        sys.exit(1)
-                      else:
-                        type2class[t] = c
+                def read_type_to_class(fname, type2class):
+                    with open(fname, 'r') as f:
+                      for l in f:
+                        if l.startswith('atom '):
+                          tok = l.split()
+                          t = int(tok[1])
+                          c = int(tok[2])
+                          if t in type2class and type2class[t] != c:
+                            print("Error: some duplicate mismatching parameters are present!")
+                            print(f"{t}->{c}")
+                            print(f"{t}->{type2class[t]}")
+                            sys.exit(1)
+                          else:
+                            type2class[t] = c
 
-            self.atomtype_to_class = {}
-            # Read from input file
-            read_type_to_class(self.paramhead, self.atomtype_to_class)
-            # For non-fixed atoms, assume atomtype = atomclass
-            for at in self.idxtosymclass:
-                if at not in self.fixed_atomid:
-                    self.atomtype_to_class[self.idxtosymclass[at]] = self.idxtosymclass[at]
-                else:
-                    try:
-                        assert self.idxtosymclass[at] in self.atomtype_to_class
-                    except AssertionError:
-                        print(f"Some of the fixed atomtypes are not defined in the provided forcefield {at} ({self.idxtosymclass[at]})")
-                        sys.exit(1)
+                self.atomtype_to_class = {}
+                # Read from input file
+                read_type_to_class(self.paramhead, self.atomtype_to_class)
+                # For non-fixed atoms, assume atomtype = atomclass
+                for at in self.idxtosymclass:
+                    if at not in self.fixed_atomid:
+                        self.atomtype_to_class[self.idxtosymclass[at]] = self.idxtosymclass[at]
+                    else:
+                        try:
+                            assert self.idxtosymclass[at] in self.atomtype_to_class
+                        except AssertionError:
+                            print(f"Some of the fixed atomtypes are not defined in the provided forcefield {at} ({self.idxtosymclass[at]})")
+                            sys.exit(1)
 
             # STEP 15
             torgen.FindPartialDoubleBonds(self,m,mol) # need to find something to hardcode transfer for partial double amide/acid, currently will derive torsion parameters if doesnt find "good" match in torsion database
